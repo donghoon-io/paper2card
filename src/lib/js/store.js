@@ -8,6 +8,8 @@ export const study_order = localStorageStore('study_order', [])
 export const tutorial_done = localStorageStore('tutorial_done', false)
 export const api_key = localStorageStore('gemini_api_key', "")
 export const gemini_api_key = api_key
+export const text_model = localStorageStore('paper2card_text_model', "")
+export const image_model = localStorageStore('paper2card_image_model', "")
 
 export const card_front = localStorageStore('card_front', "")
 export const card_back = localStorageStore('card_back', [])

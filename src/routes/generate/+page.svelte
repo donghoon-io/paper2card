@@ -7,8 +7,9 @@
 	import SegmentSelector from '$lib/components/generate/SegmentSelector.svelte';
 	import SelectionActions from '$lib/components/generate/SelectionActions.svelte';
 	import UploadSection from '$lib/components/generate/UploadSection.svelte';
-	import { card_front, card_back, card_color, card_image, card_citation, segments, segment, customization_input_who, customization_input_what, card_title, card_description, card_summary, card_third, card_evidence, fileDir, tooltip_data, disclaimer_open } from '$lib/js/store.js';
+	import { text_model, image_model, card_front, card_back, card_color, card_image, card_citation, segments, segment, customization_input_who, customization_input_what, card_title, card_description, card_summary, card_third, card_evidence, fileDir, tooltip_data, disclaimer_open } from '$lib/js/store.js';
 	import { cardDefaultHTML, cardCustomHTML, cardCSS, capitalizeFirstLetter, jsonConcat, truncateText, authenticatedJsonFetch, getGeminiApiKey } from '$lib/js/toolkit.js';
+	import { serverURL } from '$lib/js/genai_config';
 	import tippy from 'tippy.js';
 	import 'tippy.js/dist/tippy.css';
 	import { useToast } from 'svelte-easy-toast/toast.store.svelte.js';
@@ -19,7 +20,7 @@
 	$: card_custom = cardCustomHTML((($card_third.length != 0) && (thirdIndex != 0)) ? $card_third[thirdIndex-1] : "");
 	$: card_css = cardCSS($card_color);
 
-	const baseURL = "https://136.117.14.148.nip.io"
+	const baseURL = serverURL
 
 	type PaperSegment = [number, string, string];
 	type TooltipData = Record<string, string>;
@@ -129,15 +130,17 @@
 
 			$segment = text;
 
-			if (!getGeminiApiKey()) {
-				showError('Set your Gemini API key in the header first.');
+			if (!getGeminiApiKey() || !$text_model || !$image_model) {
+				showError('Open API key & model settings in the header and choose your models first.');
 				isLoading = false;
 				return;
 			}
 
 			let result_json = await authenticatedJsonFetch(`${baseURL}/card` + '?' + new URLSearchParams({
 				filename: $fileDir,
-				design_implication: text
+				design_implication: text,
+				text_model: $text_model,
+				image_model: $image_model
 			}), {
 				method: 'POST'
 			});
@@ -174,7 +177,7 @@
 		}
 		catch (error) {
 			isLoading = false;
-			isPaperUploaded = false;
+			isSelectingSegments = true;
 			showError(error instanceof Error ? error.message : undefined);
 		}
 	};
@@ -182,8 +185,8 @@
 	async function customizationInput(input_who: string, input_what: string, input_stage: boolean[]) {
 		isThirdLoading = true;
 		try {
-			if (!getGeminiApiKey()) {
-				showError('Set your Gemini API key in the header first.');
+			if (!getGeminiApiKey() || !$text_model) {
+				showError('Open API key & model settings in the header and choose your models first.');
 				isThirdLoading = false;
 				return;
 			}
@@ -200,7 +203,8 @@
 				summary_2: $card_summary.length == 2 ? $card_summary[1] : "",
 				evidence: $card_evidence,
 				citation: $card_citation,
-				is_regeneration: $card_third.length.toString()
+				is_regeneration: $card_third.length.toString(),
+				text_model: $text_model
 			}), {
 				method: 'POST'
 			})
@@ -317,7 +321,7 @@
 			type: 'error',
 			position: 'top-right',
 			title: 'Error',
-			delay: 3000,
+			delay: 10000,
 			text: error,
 	    });
 	}

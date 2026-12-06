@@ -40,7 +40,7 @@ npm run dev
 
 ## How the App Works
 
-The frontend sends requests to an external backend currently referenced in the generate page. That backend is responsible for:
+The frontend uses the backend URL in `src/lib/js/genai_config.ts`. Set `VITE_API_BASE_URL` to override it (for example, `http://127.0.0.1:8000` for local development). That backend is responsible for:
 
 - storing uploaded PDFs
 - extracting paper segments
@@ -53,6 +53,20 @@ The main UI routes are:
 - `/` for the landing page
 - `/tutorial` for the guided walkthrough
 - `/generate` for upload, generation, and customization
+
+## Model selection and image generation
+
+Open **API key & model settings** in the header, enter your Gemini API key, and choose a **Text model** and an **Image model**. The app retrieves the current catalog through `GET /models`, saves your choices in the browser, and sends them with generation requests. Refresh the list to discover new models or replace retired ones.
+
+Text models handle card content and customization. Gemini image models use `generate_content`; Imagen models use `generate_images`. Model availability in the catalog does not guarantee quota. Image generation failures are shown instead of silently returning a blank placeholder. A `429` error means you need available quota; some image models have a free-tier limit of zero and require billing.
+
+Deploy the frontend and backend changes together: the frontend needs the new `/models` endpoint, and the backend requires `text_model` and `image_model` for `/card` and `text_model` for `/card_customize`.
+
+Backend regression tests (from `backend/`, with backend dependencies installed):
+
+```sh
+python -m unittest discover -s tests -v
+```
 
 ## API Key Handling
 

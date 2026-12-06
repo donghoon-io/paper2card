@@ -1,15 +1,17 @@
 <script lang="ts">
 	import ApiKeyModal from '$lib/components/ApiKeyModal.svelte';
 	import favicon from "$lib/images/favicon.png";
-	import { api_key } from "$lib/js/store.js";
+	import { api_key, text_model, image_model } from "$lib/js/store.js";
 	import { normalizeGeminiApiKey } from "$lib/js/toolkit.js";
+
+	import type { ModelSettings } from '$lib/js/genai_config';
 
 	let mobileMenuOpen = false;
 	let showApiKeyModal = false;
 	let tempApiKey = $api_key;
 
 	function openApiKeyModal() {
-		tempApiKey = $api_key ?? "";
+		tempApiKey = normalizeGeminiApiKey($api_key);
 		showApiKeyModal = true;
 	}
 
@@ -17,12 +19,14 @@
 		showApiKeyModal = false;
 	}
 
-	function saveApiKey() {
-		const trimmed = normalizeGeminiApiKey(tempApiKey);
+	function saveApiKey(event: CustomEvent<ModelSettings>) {
+		const trimmed = event.detail.apiKey;
 		if (typeof window !== "undefined") {
 			window.localStorage.setItem("gemini_api_key", trimmed);
 		}
 		$api_key = trimmed;
+		$text_model = event.detail.model;
+		$image_model = event.detail.imageModel;
 		tempApiKey = trimmed;
 		closeApiKeyModal();
 	}
@@ -32,11 +36,13 @@
 <ApiKeyModal
 	open={showApiKeyModal}
 	bind:value={tempApiKey}
-	title="Manage API Key"
-	description="To generate a card, please enter your Gemini API key. This is required to access the generative AI models. You can obtain one at"
-	note="Note that Paper2card requires an API key with a paid quota tier, as it uses a text/image generation model."
+	model={$text_model}
+	imageModel={$image_model}
+	title="API key & model settings"
+	description="Choose text and image models for your card using your Gemini API key. Get a key from"
+	note="Image generation may require paid quota. A listed model does not guarantee available quota for your account."
 	inputPlaceholder="Enter your key here"
-	primaryLabel="Save Key"
+	primaryLabel="Save settings"
 	on:close={closeApiKeyModal}
 	on:save={saveApiKey}
 />
@@ -56,7 +62,7 @@
 			<button
 				type="button"
 				class="icon-button"
-				aria-label="API Key Settings"
+				aria-label="API key & model settings"
 				on:click={openApiKeyModal}
 			>
 				<svg
